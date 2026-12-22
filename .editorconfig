@@ -1,0 +1,28 @@
+# EditorConfig is the root configuration for this repository.
+root = true
+
+# Default formatting rules
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# JSON and YAML files
+[*.{json,yml,yaml}]
+indent_size = 2
+
+# Markdown documents
+[*.md]
+trim_trailing_whitespace = false
+
+# Windows command scripts
+[*.{bat,cmd}]
+end_of_line = crlf
+
+# Windows driver installation files
+[*.inf]
+charset = unset
+end_of_line = crlf
