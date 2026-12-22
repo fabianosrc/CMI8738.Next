@@ -1,0 +1,60 @@
+# Visual Studio user-specific settings and cache
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Visual Studio Code user-specific settings
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/settings.json
+!.vscode/tasks.json
+
+# Build output
+[Bb]in/
+[Oo]bj/
+[Aa]rtifacts/
+[Ll]og/
+[Ll]ogs/
+
+# Visual Studio and MSBuild intermediate files
+*.VC.db
+*.VC.opendb
+*.VC.VC.opendb
+*.VC.db-shm
+*.VC.db-wal
+*.ipch
+*.tlog
+*.lastbuildstate
+*.binlog
+
+# C++ build output
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+ARM/
+ARM64/
+ipch/
+GeneratedFiles/
+
+# Test output
+[Tt]est[Rr]esults/
+*.trx
+*.coverage
+*.coveragexml
+coverage.cobertura.xml
+coverage.opencover.xml
+
+# NuGet packages
+packages/
+!packages/build/
+
+# OS and editor temporary files
+Thumbs.db
+.DS_Store
+*.tmp
+*.swp
+*~
