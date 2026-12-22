@@ -1,0 +1,33 @@
+# Normalize detected text files in the repository.
+* text=auto
+
+# Source code and project documentation.
+*.c           text eol=lf
+*.h           text eol=lf
+*.cpp         text eol=lf
+*.hpp         text eol=lf
+*.cs          text eol=lf
+*.xaml        text eol=lf
+*.md          text eol=lf
+*.json        text eol=lf
+*.yml         text eol=lf
+*.yaml        text eol=lf
+*.xml         text eol=lf
+*.editorconfig text eol=lf
+.gitignore    text eol=lf
+.gitattributes text eol=lf
+LICENSE       text eol=lf
+
+# Windows scripts and driver installation files.
+*.bat         text eol=crlf
+*.cmd         text eol=crlf
+*.inf         text eol=crlf
+
+# Binary assets.
+*.ico         binary
+*.png         binary
+*.jpg         binary
+*.jpeg        binary
+*.webp        binary
+*.zip         binary
+*.pdf         binary
