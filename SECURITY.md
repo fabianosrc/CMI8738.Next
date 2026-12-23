@@ -5,9 +5,10 @@
 CMI8738.Next is committed to developing secure, reliable, and
 maintainable software for C-Media CMI8738-based audio hardware.
 
-The project includes components that operate in kernel mode,
-where security defects may affect the confidentiality, integrity,
-availability, and stability of the operating system.
+The project is designed to include components that operate
+in kernel mode, where security defects may affect the
+confidentiality, integrity, availability, and stability of
+the operating system.
 
 Security is considered throughout the software development
 lifecycle.

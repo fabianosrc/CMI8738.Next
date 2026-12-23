@@ -279,8 +279,18 @@ and validated functionality.
 
 ## License
 
-By submitting a contribution, you agree to license your
-contribution under the project's BSD 3-Clause License,
-unless otherwise explicitly agreed.
+Unless otherwise explicitly agreed, contributions are
+licensed under the same license that applies to the
+files being modified.
+
+Contributions to the project's source code and documentation
+are generally governed by the BSD 3-Clause License.
 
 See the [LICENSE](LICENSE) file for details.
+
+Contributions to the [Code of Conduct](CODE_OF_CONDUCT.md)
+are governed by the
+[Creative Commons Attribution-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-sa/4.0/).
+
+Third-party materials must comply with their respective
+licenses and the project's licensing requirements.

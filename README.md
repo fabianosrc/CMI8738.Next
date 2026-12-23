@@ -88,6 +88,14 @@ All trademarks belong to their respective owners.
 
 ## License
 
-This project is licensed under the BSD 3-Clause License.
+Unless otherwise stated, this project is licensed under
+the BSD 3-Clause License.
 
 See the [LICENSE](LICENSE) file for details.
+
+The [Code of Conduct](CODE_OF_CONDUCT.md) is licensed
+separately under the
+[Creative Commons Attribution-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-sa/4.0/).
+
+Third-party materials remain subject to their respective
+licenses.
