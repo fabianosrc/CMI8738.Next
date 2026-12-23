@@ -15,6 +15,7 @@
 # Build output
 [Bb]in/
 [Oo]bj/
+[Oo]ut/
 [Aa]rtifacts/
 [Ll]og/
 [Ll]ogs/
@@ -40,6 +41,32 @@ ARM64/
 ipch/
 GeneratedFiles/
 
+# Windows driver and native build artifacts
+*.sys
+*.cat
+*.pdb
+*.obj
+*.ilk
+*.exp
+
+# Memory dumps
+*.dmp
+*.mdmp
+*.hdmp
+
+# Private keys and signing credentials
+*.pfx
+*.p12
+*.pvk
+*.snk
+*.key
+*.pem
+
+# Local environment configuration
+.env
+.env.*
+!.env.example
+
 # Test output
 [Tt]est[Rr]esults/
 *.trx
@@ -49,8 +76,8 @@ coverage.cobertura.xml
 coverage.opencover.xml
 
 # NuGet packages
-packages/
-!packages/build/
+**/packages/*
+!**/packages/build/
 
 # OS and editor temporary files
 Thumbs.db
