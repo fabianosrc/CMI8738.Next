@@ -1,0 +1,75 @@
+name: Toolchain Diagnostics
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  diagnostics:
+    name: Windows Toolchain Inventory
+    runs-on: windows-2025
+    timeout-minutes: 5
+
+    steps:
+      - name: Inspect runner
+        shell: pwsh
+        run: |
+          Write-Host "Runner OS: $env:RUNNER_OS"
+          Write-Host "Architecture: $env:RUNNER_ARCH"
+          Write-Host "Image OS: $env:ImageOS"
+          Write-Host "Image version: $env:ImageVersion"
+
+      - name: Inspect Visual Studio
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path -Path ${env:ProgramFiles(x86)} -ChildPath 'Microsoft Visual Studio\Installer\vswhere.exe'
+
+          $instances = & $vswhere -all -products '*' -format json |
+              Out-String |
+              ConvertFrom-Json
+
+          foreach ($instance in $instances) {
+              $vs = $instance.installationPath
+
+              Write-Host "Visual Studio: $($instance.displayName)"
+              Write-Host "Version: $($instance.installationVersion)"
+              Write-Host "Path: $vs"
+
+              Get-ChildItem -LiteralPath "$vs\VC\Tools\MSVC" -Directory -ErrorAction SilentlyContinue |
+                  Select-Object -ExpandProperty Name
+
+              $checks = [ordered]@{
+                  MSBuild = "$vs\MSBuild\Current\Bin\MSBuild.exe"
+                  ToolsetV145 = "$vs\MSBuild\Microsoft\VC\*\Platforms\x64\PlatformToolsets\v145\Toolset.props"
+                  NativeUnitTestHeader = "$vs\VC\Auxiliary\VS\UnitTest\include\CppUnitTest.h"
+                  NativeUnitTestLibrary = "$vs\VC\Auxiliary\VS\UnitTest\lib\x64\Microsoft.VisualStudio.TestTools.CppUnitTestFramework.lib"
+                  VSTest = "$vs\Common7\IDE\CommonExtensions\Microsoft\TestWindow\vstest.console.exe"
+              }
+
+              foreach ($key in $checks.Keys) {
+                  Write-Host "$key : $(Test-Path -Path $checks[$key])"
+              }
+          }
+
+      - name: Inspect Windows SDK and WDK
+        shell: pwsh
+        run: |
+          $kits = Join-Path -Path ${env:ProgramFiles(x86)} -ChildPath 'Windows Kits\10'
+
+          Write-Host 'Installed SDK versions:'
+
+          Get-ChildItem -LiteralPath "$kits\Include" -Directory -ErrorAction SilentlyContinue |
+              Select-Object -ExpandProperty Name
+
+          $checks = [ordered]@{
+              SDKHeader = "$kits\Include\10.0.28000.0\shared\sdkddkver.h"
+              SDKLibrary = "$kits\Lib\10.0.28000.0\um\x64\kernel32.lib"
+              WDKHeader = "$kits\Include\10.0.28000.0\km\ntddk.h"
+              WDKLibrary = "$kits\Lib\10.0.28000.0\km\x64\ntoskrnl.lib"
+              WDKTargets = "$kits\build\10.0.28000.0\WindowsDriver.common.targets"
+          }
+
+          foreach ($key in $checks.Keys) {
+              Write-Host "$key : $(Test-Path -LiteralPath $checks[$key])"
+          }
