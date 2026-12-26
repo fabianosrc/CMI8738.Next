@@ -3,11 +3,12 @@ name: CI
 on:
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   provision:
-    name: Provision Windows Toolchain
+    name: Build and Test (x64)
     runs-on: windows-2025
     timeout-minutes: 45
 
@@ -110,10 +111,66 @@ jobs:
               Write-Host "[OK] $file"
           }
 
-          Get-ItemProperty `
+          $installed = @(Get-ItemProperty `
               'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' `
               -ErrorAction SilentlyContinue |
               Where-Object {
                   $_.DisplayName -match 'Windows (Software Development Kit|Driver Kit)'
               } |
-              Select-Object DisplayName, DisplayVersion
+              Select-Object DisplayName, DisplayVersion)
+
+          $installed | Format-Table -AutoSize
+
+          foreach ($name in @(
+              'Windows Software Development Kit - Windows 10.0.28000.3231'
+              'Windows Driver Kit - Windows 10.0.28000.3231'
+          )) {
+              $match = @($installed | Where-Object {
+                  $_.DisplayName -eq $name -and $_.DisplayVersion -eq '10.1.28000.3231'
+              })
+
+              if ($match.Count -eq 0) {
+                  throw "Required kit version not confirmed: $name"
+              }
+          }
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Validate, build and test
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -version '[18.0,19.0)' -property installationPath
+
+          if ($LASTEXITCODE -ne 0 -or -not $vs) {
+              throw 'Visual Studio 2026 was not found on the runner.'
+          }
+
+          $launcher = Join-Path $vs 'Common7\Tools\Launch-VsDevShell.ps1'
+
+          if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) {
+              throw "Developer PowerShell launcher not found: $launcher"
+          }
+
+          & $launcher -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+
+          if (-not $env:VSINSTALLDIR -or -not $env:VCToolsVersion) {
+              throw 'Developer PowerShell initialization failed.'
+          }
+
+          if ($env:VCToolsVersion.TrimEnd([char[]]'\/') -ne '14.52.37025') {
+              throw "Unexpected MSVC toolset version: $env:VCToolsVersion"
+          }
+
+          Write-Host "Visual Studio: $env:VSINSTALLDIR"
+          Write-Host "MSVC toolset: $env:VCToolsVersion"
+
+          Set-Location -LiteralPath $env:GITHUB_WORKSPACE
+
+          .\build\build.ps1 -Action Validate
+          .\build\build.ps1 -Action Build -RequireClean
+          .\build\build.ps1 -Action Test
