@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  provision:
+    name: Provision Windows Toolchain
+    runs-on: windows-2025
+    timeout-minutes: 45
+
+    steps:
+      - name: Download and verify Windows WDK
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP 'wdksetup.exe'
+
+          Invoke-WebRequest `
+              -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2388152' `
+              -OutFile $installer
+
+          $signature = Get-AuthenticodeSignature -LiteralPath $installer
+          $version = (Get-Item -LiteralPath $installer).VersionInfo
+
+          Write-Host "Signature: $($signature.Status)"
+          Write-Host "Publisher: $($signature.SignerCertificate.Subject)"
+          Write-Host "File version: $($version.FileVersion)"
+          Write-Host "Product version: $($version.ProductVersion)"
+
+          Get-FileHash -LiteralPath $installer -Algorithm SHA256
+
+          if ($signature.Status -ne 'Valid' -or
+              $signature.SignerCertificate.Subject -notmatch 'CN=Microsoft Corporation(,|$)') {
+              throw 'The WDK installer signature could not be verified.'
+          }
+
+          if ("$($version.FileVersion) $($version.ProductVersion)" -notmatch '10\.[01]\.28000\.3231\b') {
+              throw 'Unexpected WDK installer version.'
+          }
+
+      - name: Install Windows SDK
+        shell: pwsh
+        run: |
+          winget install `
+              --id Microsoft.WindowsSDK.10.0.28000 `
+              --version 10.0.28000.3231 `
+              --exact `
+              --source winget `
+              --silent `
+              --accept-package-agreements `
+              --accept-source-agreements `
+              --disable-interactivity
+
+          if ($LASTEXITCODE -ne 0) {
+              throw "SDK installation failed: $LASTEXITCODE"
+          }
+
+      - name: Install Windows WDK
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP 'wdksetup.exe'
+
+          $process = Start-Process `
+              -FilePath $installer `
+              -ArgumentList '/q', '/norestart' `
+              -Wait `
+              -PassThru
+
+          if ($process.ExitCode -ne 0) {
+              throw "WDK installation failed: $($process.ExitCode)"
+          }
+
+      - name: Verify installed SDK and WDK
+        shell: pwsh
+        run: |
+          $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10'
+
+          $files = @(
+              "$kits\Include\10.0.28000.0\shared\sdkddkver.h"
+              "$kits\Lib\10.0.28000.0\um\x64\kernel32.lib"
+              "$kits\Include\10.0.28000.0\km\ntddk.h"
+              "$kits\Lib\10.0.28000.0\km\x64\ntoskrnl.lib"
+              "$kits\build\10.0.28000.0\WindowsDriver.common.targets"
+          )
+
+          foreach ($file in $files) {
+              if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+                  throw "Required file not found: $file"
+              }
+
+              Write-Host "[OK] $file"
+          }
+
+          Get-ItemProperty `
+              'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' `
+              -ErrorAction SilentlyContinue |
+              Where-Object {
+                  $_.DisplayName -match 'Windows (Software Development Kit|Driver Kit)'
+              } |
+              Select-Object DisplayName, DisplayVersion
