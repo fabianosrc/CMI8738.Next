@@ -36,7 +36,7 @@ jobs:
           Write-Host "SHA256: $hash"
 
           if ($hash -ne $expectedHash) {
-            throw 'Unexpected WDK installer checksum.'
+              throw 'Unexpected WDK installer checksum.'
           }
 
           if ($signature.Status -ne 'Valid' -or
@@ -51,24 +51,7 @@ jobs:
       - name: Install Windows SDK
         shell: pwsh
         run: |
-          winget install `
-              --id Microsoft.WindowsSDK.10.0.28000 `
-              --version 10.0.28000.3231 `
-              --exact `
-              --source winget `
-              --silent `
-              --accept-package-agreements `
-              --accept-source-agreements `
-              --disable-interactivity
-
-          if ($LASTEXITCODE -ne 0) {
-              throw "SDK installation failed: $LASTEXITCODE"
-          }
-
-      - name: Install Windows SDK
-        shell: pwsh
-        run: |
-          $sdkLog = Join-Path $env:RUNNER_TEMP 'sdk.log'
+          $sdkLog = Join-Path -Path $env:RUNNER_TEMP -ChildPath 'sdk.log'
 
           winget install `
               --id Microsoft.WindowsSDK.10.0.28000 `
@@ -89,6 +72,21 @@ jobs:
               }
 
               throw "SDK installation failed: $exitCode"
+          }
+
+      - name: Install Windows WDK
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP 'wdksetup.exe'
+
+          $process = Start-Process `
+              -FilePath $installer `
+              -ArgumentList '/q', '/norestart' `
+              -Wait `
+              -PassThru
+
+          if ($process.ExitCode -ne 0) {
+              throw "WDK installation failed: $($process.ExitCode)"
           }
 
       - name: Verify installed SDK and WDK
