@@ -73,3 +73,23 @@ jobs:
           foreach ($key in $checks.Keys) {
               Write-Host "$key : $(Test-Path -LiteralPath $checks[$key])"
           }
+
+      - name: Inspect available SDK and WDK packages
+        shell: pwsh
+        run: |
+          $winget = Get-Command -CommandName winget.exe -ErrorAction SilentlyContinue
+
+          if (-not $winget) {
+              Write-Host 'WinGet is not available.'
+              return
+          }
+
+          & $winget.Source --version
+
+          foreach ($package in @('Microsoft.WindowsSDK.10.0.28000', 'Microsoft.WindowsWDK.10.0.28000')) {
+              & $winget.Source show --id $package --exact --versions --source winget --accept-source-agreements --disable-interactivity
+
+              if ($LASTEXITCODE -ne 0) {
+                  throw "Package inventory failed: $package"
+              }
+          }
