@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="12.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <ItemGroup Label="ProjectConfigurations">
+        <ProjectConfiguration Include="Debug|x64">
+            <Configuration>Debug</Configuration>
+            <Platform>x64</Platform>
+        </ProjectConfiguration>
+        <ProjectConfiguration Include="Release|x64">
+            <Configuration>Release</Configuration>
+            <Platform>x64</Platform>
+        </ProjectConfiguration>
+    </ItemGroup>
+    <PropertyGroup Label="Globals">
+        <ProjectGuid>{2CAF9C43-3CCB-E700-081C-82C17D513690}</ProjectGuid>
+        <TemplateGuid>{dd38f7fc-d7bd-488b-9242-7d8754cde80d}</TemplateGuid>
+        <TargetFrameworkVersion>v4.5</TargetFrameworkVersion>
+        <MinimumVisualStudioVersion>12.0</MinimumVisualStudioVersion>
+        <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
+        <Platform Condition="'$(Platform)' == ''">x64</Platform>
+        <RootNamespace>CMI8738_Next_Driver</RootNamespace>
+        <WindowsTargetPlatformVersion>10.0.28000.0</WindowsTargetPlatformVersion>
+    </PropertyGroup>
+    <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+    <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+        <TargetVersion>Windows10</TargetVersion>
+        <_NT_TARGET_VERSION>0x0A00</_NT_TARGET_VERSION>
+        <UseDebugLibraries>true</UseDebugLibraries>
+        <PlatformToolset>WindowsKernelModeDriver10.0</PlatformToolset>
+        <ConfigurationType>Driver</ConfigurationType>
+        <DriverType>WDM</DriverType>
+        <DriverTargetPlatform>Desktop</DriverTargetPlatform>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+        <TargetVersion>Windows10</TargetVersion>
+        <_NT_TARGET_VERSION>0x0A00</_NT_TARGET_VERSION>
+        <UseDebugLibraries>false</UseDebugLibraries>
+        <PlatformToolset>WindowsKernelModeDriver10.0</PlatformToolset>
+        <ConfigurationType>Driver</ConfigurationType>
+        <DriverType>WDM</DriverType>
+        <DriverTargetPlatform>Desktop</DriverTargetPlatform>
+    </PropertyGroup>
+    <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+    <ImportGroup Label="ExtensionSettings" />
+    <ImportGroup Label="PropertySheets" />
+    <PropertyGroup Label="UserMacros" />
+    <PropertyGroup>
+        <ArtifactsRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..\..\artifacts'))</ArtifactsRoot>
+        <OutDir>$(ArtifactsRoot)\bin\driver\$(Platform)\$(Configuration)\</OutDir>
+        <IntDir>$(ArtifactsRoot)\obj\driver\$(Platform)\$(Configuration)\</IntDir>
+        <SignMode>Off</SignMode>
+        <EnableInf2cat>false</EnableInf2cat>
+        <SupportsPackaging>false</SupportsPackaging>
+        <EnableDeployment>false</EnableDeployment>
+        <ImportToStore>false</ImportToStore>
+        <InstallMode>None</InstallMode>
+        <EnableVerifier>false</EnableVerifier>
+    </PropertyGroup>
+    <ItemDefinitionGroup>
+        <ClCompile>
+            <LanguageStandard>stdcpp17</LanguageStandard>
+            <WarningLevel>Level4</WarningLevel>
+            <TreatWarningAsError>true</TreatWarningAsError>
+            <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+            <ProgramDataBaseFileName>$(IntDir)$(TargetName).compile.pdb</ProgramDataBaseFileName>
+        </ClCompile>
+        <Link>
+            <GenerateDebugInformation>true</GenerateDebugInformation>
+            <ProgramDatabaseFile>$(OutDir)$(TargetName).pdb</ProgramDatabaseFile>
+        </Link>
+    </ItemDefinitionGroup>
+    <ItemGroup>
+        <ClCompile Include="DriverEntry.cpp" />
+    </ItemGroup>
+    <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+    <ImportGroup Label="ExtensionTargets" />
+</Project>

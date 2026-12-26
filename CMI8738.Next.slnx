@@ -1,0 +1,10 @@
+<Solution>
+    <Configurations>
+        <BuildType Name="Debug" />
+        <BuildType Name="Release" />
+        <Platform Name="x64" />
+    </Configurations>
+    <Project Path="src/driver/CMI8738.Next.Driver/CMI8738.Next.Driver.vcxproj">
+        <Deploy Project="false" />
+    </Project>
+</Solution>
