@@ -29,7 +29,15 @@ jobs:
           Write-Host "File version: $($version.FileVersion)"
           Write-Host "Product version: $($version.ProductVersion)"
 
-          Get-FileHash -LiteralPath $installer -Algorithm SHA256
+          $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
+
+          $expectedHash = 'EF1F16051B03564E20788CCEE17262BEE6E032CE4DD8DCFCAFA6BF1EC1A90E03'
+
+          Write-Host "SHA256: $hash"
+
+          if ($hash -ne $expectedHash) {
+            throw 'Unexpected WDK installer checksum.'
+          }
 
           if ($signature.Status -ne 'Valid' -or
               $signature.SignerCertificate.Subject -notmatch 'CN=Microsoft Corporation(,|$)') {
@@ -57,19 +65,30 @@ jobs:
               throw "SDK installation failed: $LASTEXITCODE"
           }
 
-      - name: Install Windows WDK
+      - name: Install Windows SDK
         shell: pwsh
         run: |
-          $installer = Join-Path $env:RUNNER_TEMP 'wdksetup.exe'
+          $sdkLog = Join-Path $env:RUNNER_TEMP 'sdk.log'
 
-          $process = Start-Process `
-              -FilePath $installer `
-              -ArgumentList '/q', '/norestart' `
-              -Wait `
-              -PassThru
+          winget install `
+              --id Microsoft.WindowsSDK.10.0.28000 `
+              --version 10.0.28000.3231 `
+              --exact `
+              --source winget `
+              --silent `
+              --accept-package-agreements `
+              --accept-source-agreements `
+              --disable-interactivity `
+              --log $sdkLog
 
-          if ($process.ExitCode -ne 0) {
-              throw "WDK installation failed: $($process.ExitCode)"
+          $exitCode = $LASTEXITCODE
+
+          if ($exitCode -ne 0) {
+              if (Test-Path -LiteralPath $sdkLog) {
+                  Get-Content -LiteralPath $sdkLog -Tail 40
+              }
+
+              throw "SDK installation failed: $exitCode"
           }
 
       - name: Verify installed SDK and WDK
