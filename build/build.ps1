@@ -1,6 +1,6 @@
 [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
 param (
-    [ValidateSet('Validate', 'Inspect', 'Build', 'Clean')]
+    [ValidateSet('Validate', 'Inspect', 'Build', 'Clean', 'Test')]
     [string]$Action = 'Validate',
 
     [ValidateSet('All', 'Debug', 'Release')]
@@ -33,6 +33,201 @@ $buildPlans = @()
 
 if ($RequireClean -and $Action -ne 'Build') {
     throw '-RequireClean is only available with -Action Build.'
+}
+
+# Unit tests run in user mode and do not build or load the driver.
+if ($Action -eq 'Test') {
+    $testProject = Join-Path $repositoryRoot 'tests\unit\CMI8738.Next.UnitTests\CMI8738.Next.UnitTests.vcxproj'
+    $runSettings = Join-Path $repositoryRoot 'tests\unit\UnitTests.runsettings'
+
+    foreach ($file in @($testProject, $runSettings)) {
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+            throw "Required test file not found: $file"
+        }
+    }
+
+    if (-not $env:VSINSTALLDIR) {
+        throw 'Run Test from the Visual Studio Developer PowerShell.'
+    }
+
+    $vstest = Join-Path $env:VSINSTALLDIR 'Common7\IDE\CommonExtensions\Microsoft\TestWindow\vstest.console.exe'
+
+    if (-not (Test-Path -LiteralPath $vstest -PathType Leaf)) {
+        throw "VSTest not found: $vstest"
+    }
+
+    $testPlans = @()
+
+    foreach ($config in $configurations) {
+        Write-Host "Validating unit tests $config|x64..."
+
+        $expected = [ordered]@{
+            Configuration                = $config
+            Platform                     = 'x64'
+            WindowsTargetPlatformVersion = '10.0.28000.0'
+            PlatformToolset              = 'v145'
+            ConfigurationType            = 'DynamicLibrary'
+            ProjectSubType               = 'NativeUnitTestProject'
+        }
+
+        $propertyNames = (@($expected.Keys) + @('OutDir', 'IntDir', 'TargetPath')) -join ','
+        $arguments = @(
+            $testProject
+            '-nologo'
+            "-p:Configuration=$config"
+            '-p:Platform=x64'
+            "-getProperty:$propertyNames"
+            '-getItem:ClCompile,ProjectReference'
+        )
+
+        $output = & $msbuild @arguments
+
+        if ($LASTEXITCODE -ne 0) {
+            throw "Unit test MSBuild evaluation failed ($LASTEXITCODE): $($output -join [Environment]::NewLine)"
+        }
+
+        $result = ($output -join [Environment]::NewLine) | ConvertFrom-Json
+
+        foreach ($key in $expected.Keys) {
+            if ([string]$result.Properties.$key -ne [string]$expected[$key]) {
+                throw "Unit tests $config|x64: $key expected '$($expected[$key])', found '$($result.Properties.$key)'."
+            }
+        }
+
+        $expectedPaths = [ordered]@{
+            OutDir     = Join-Path $repositoryRoot "artifacts\bin\unit-tests\x64\$config"
+            IntDir     = Join-Path $repositoryRoot "artifacts\obj\unit-tests\x64\$config"
+            TargetPath = Join-Path $repositoryRoot "artifacts\bin\unit-tests\x64\$config\CMI8738.Next.UnitTests.dll"
+        }
+
+        foreach ($key in $expectedPaths.Keys) {
+            $actual = [string]$result.Properties.$key
+
+            if (-not $actual -or -not [IO.Path]::IsPathRooted($actual) -or
+                [IO.Path]::GetFullPath($actual).TrimEnd([char[]]'\/') -ne
+                [IO.Path]::GetFullPath($expectedPaths[$key]).TrimEnd([char[]]'\/')
+            ) {
+                throw "Unexpected unit test $key for $($config): $actual"
+            }
+        }
+
+        if (@($result.Items.ProjectReference | Where-Object { $null -ne $_ }).Count -gt 0) {
+            throw 'The unit test project must not reference other projects at this stage.'
+        }
+
+        $sources = @($result.Items.ClCompile | Where-Object { $null -ne $_ })
+
+        if ($sources.Count -eq 0) {
+            throw 'No unit test sources found.'
+        }
+
+        foreach ($source in $sources) {
+            if ($source.LanguageStandard -ne 'stdcpp17' -or
+                $source.WarningLevel -ne 'Level4' -or
+                $source.TreatWarningAsError -ne 'true'
+            ) {
+                throw "Unexpected compiler configuration for unit test source: $($source.Identity)"
+            }
+        }
+
+        $testPlans += [pscustomobject]@{
+            Configuration = $config
+            TargetPath    = [string]$result.Properties.TargetPath
+        }
+
+        Write-Host "[OK] Unit tests $config|x64" -ForegroundColor Green
+    }
+
+    $runId = "{0}-{1}" -f (Get-Date -Format 'yyyyMMdd-HHmmss'), ([guid]::NewGuid().ToString('N').Substring(0, 8))
+    $totalPassed = 0
+
+    foreach ($plan in $testPlans) {
+        $config = $plan.Configuration
+        $logDirectory = Join-Path $repositoryRoot "artifacts\logs\unit-tests\x64\$config\$runId"
+        $resultDirectory = Join-Path $repositoryRoot "artifacts\test-results\unit-tests\x64\$config\$runId"
+
+        foreach ($directory in @($logDirectory, $resultDirectory)) {
+            if (Test-Path -LiteralPath $directory) {
+                throw "Unit test run directory already exists: $directory"
+            }
+
+            New-Item -ItemType Directory -Path $directory -ErrorAction Stop | Out-Null
+        }
+
+        $textLog = Join-Path $logDirectory 'build.log'
+        $binaryLog = Join-Path $logDirectory 'build.binlog'
+        $testLog = Join-Path $logDirectory 'test.log'
+        $trx = Join-Path $resultDirectory 'unit-tests.trx'
+
+        $buildArguments = @(
+            $testProject
+            '-nologo'
+            "-p:Configuration=$config"
+            '-p:Platform=x64'
+            '-t:Build'
+            '-m:1'
+            '-nr:false'
+            '-warnAsError'
+            '-fl'
+            "-flp:LogFile=$textLog;Verbosity=normal;Encoding=UTF-8"
+            "-bl:$binaryLog;ProjectImports=None"
+        )
+
+        Write-Host "Building unit tests $config|x64..."
+        & $msbuild @buildArguments
+
+        if ($LASTEXITCODE -ne 0) {
+            throw "Unit test build failed for $config|x64. See: $textLog"
+        }
+
+        $image = Get-Item -LiteralPath $plan.TargetPath -ErrorAction Stop
+
+        if ($image.PSIsContainer -or $image.Length -le 0) {
+            throw "Invalid unit test output: $($plan.TargetPath)"
+        }
+
+        $testArguments = @(
+            $image.FullName
+            "/Settings:$runSettings"
+            '/Platform:x64'
+            '/Logger:trx;LogFileName=unit-tests.trx'
+            "/ResultsDirectory:$resultDirectory"
+        )
+
+        Write-Host "Running unit tests $config|x64..."
+        & $vstest @testArguments 2>&1 | Tee-Object -FilePath $testLog | Out-Host
+
+        if ($LASTEXITCODE -ne 0) {
+            throw "Unit tests failed for $config|x64. See: $testLog"
+        }
+
+        if (-not (Test-Path -LiteralPath $trx -PathType Leaf)) {
+            throw "Unit test report not found: $trx"
+        }
+
+        [xml]$report = Get-Content -LiteralPath $trx -Raw
+        $counters = $report.SelectSingleNode("/*[local-name()='TestRun']/*[local-name()='ResultSummary']/*[local-name()='Counters']")
+
+        if ($null -eq $counters) {
+            throw "Unit test report does not contain result counters: $trx"
+        }
+
+        $total = [int]$counters.GetAttribute('total')
+        $executed = [int]$counters.GetAttribute('executed')
+        $passed = [int]$counters.GetAttribute('passed')
+
+        if ($total -le 0 -or $executed -ne $total -or $passed -ne $total) {
+            throw "Incomplete or unsuccessful tests for $config|x64: $passed passed, $executed executed, $total total. See: $trx"
+        }
+
+        $totalPassed += $passed
+        Write-Host "[OK] Unit tests $config|x64 - $passed/$total passed" -ForegroundColor Green
+        Write-Host "     Results: $trx"
+        Write-Host "     Log: $testLog"
+    }
+
+    Write-Host "Unit tests completed. $totalPassed tests passed across $($testPlans.Count) configuration(s)." -ForegroundColor Green
+    return
 }
 
 foreach ($config in $configurations) {

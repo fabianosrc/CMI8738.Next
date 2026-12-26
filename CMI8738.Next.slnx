@@ -7,4 +7,5 @@
     <Project Path="src/driver/CMI8738.Next.Driver/CMI8738.Next.Driver.vcxproj">
         <Deploy Project="false" />
     </Project>
+    <Project Path="tests/unit/CMI8738.Next.UnitTests/CMI8738.Next.UnitTests.vcxproj" />
 </Solution>

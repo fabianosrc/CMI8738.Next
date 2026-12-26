@@ -16,6 +16,7 @@
 *.slnx            text eol=lf
 *.vcxproj         text eol=lf
 *.vcxproj.filters text eol=lf
+*.runsettings     text eol=lf
 *.ps1             text eol=lf
 *.editorconfig    text eol=lf
 .gitignore        text eol=lf
