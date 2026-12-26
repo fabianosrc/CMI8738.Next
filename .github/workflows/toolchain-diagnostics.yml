@@ -77,7 +77,7 @@ jobs:
       - name: Inspect available SDK and WDK packages
         shell: pwsh
         run: |
-          $winget = Get-Command -CommandName winget.exe -ErrorAction SilentlyContinue
+          $winget = Get-Command -Name winget.exe -CommandType Application -ErrorAction SilentlyContinue
 
           if (-not $winget) {
               Write-Host 'WinGet is not available.'
